@@ -1,0 +1,56 @@
+name: Publish signed Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: genrix-release
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'irrfanworldwide-rgb/genrix-offline'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      APK: Genrix-Offline-0.4.0.apk
+      VERSION: v0.4.0
+    steps:
+      - name: Verify the pre-signed APK and publish release
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reassemble binary data uploaded through the GitHub Git Data API.
+          # No signing material is needed on the runner.
+          for blob in \
+            c51f4b4dac75088f54b182d3ded9b218e40c8666 \
+            8f59b6e4d3922c772e97499a601a090c75388ca8 \
+            4e38068887a8a4f7a847361cd013f9c2d3822236 \
+            8a5f6f0d790494eff89dbaaac196688a978d4f75 \
+            1a27c167f5ee812d3d5227386a3e4781e444bb8e \
+            7da5726a3126c7df2f17e11a75f52306e18e49b1 \
+            2d187b9be2413987dcd7c95b1eb661c7483897af \
+            557d7ac3bd20ea260b2d3953a9ada64d2c0ec5d2 \
+            a408f5cce3d8ada7e00e87e24c391ad6357ddc61; do
+            gh api "repos/$GH_REPO/git/blobs/$blob" --jq .content | base64 --decode >> "$APK"
+          done
+          echo "580ea1cbe860ae7deee37a012e5c3d2af6d4e7f5fd54017743687aa23be14e04  $APK" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs "$APK" > certificate.txt
+          grep -F 'certificate SHA-256 digest: ed9fafcab60aebed8e83d3cc2f98a4eeda71a5af63fead3083f9a87ad3752053' certificate.txt
+          cat > notes.md <<'NOTES'
+          **Made by Syed Irrfan**
+
+          Download **Genrix-Offline-0.4.0.apk** under Assets. Requires Android 10+ on 64-bit ARM. Install over your previous signed Genrix Offline app to keep chats and models.
+
+          - Explore Hugging Face with search, sorting, filters and continuous scrolling.
+          - Check file sizes and memory estimates, pause downloads and switch installed models offline.
+          - Ask questions about photos with a supported vision model.
+          - Enable Quick chat to use a shorter conversation history.
+
+          Internet is needed for model discovery and the initial download. Model weights are separate and subject to their own licenses. Performance depends on your phone and model.
+          NOTES
+          gh release create "$VERSION" "$APK" SHA256SUMS --target "$GITHUB_SHA" --title "Genrix Offline 0.4.0 · Hugging Face Model Store" --notes-file notes.md
