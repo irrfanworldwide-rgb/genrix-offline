@@ -1,0 +1,7 @@
+<resources>
+<style name="Theme.Genrix" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">#FFFFFF</item>
+    <item name="android:fontFamily">sans</item>
+    <item name="android:windowNoTitle">true</item>
+</style>
+</resources>

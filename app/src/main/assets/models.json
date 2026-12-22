@@ -1,0 +1,90 @@
+[
+  {
+    "id": "unsloth/Qwen3.5-0.8B-GGUF",
+    "sha": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+    "name": "Qwen3.5 0.8B",
+    "arch": "qwen35",
+    "files": [
+      {
+        "name": "Qwen3.5-0.8B-Q4_K_M.gguf",
+        "bytes": 532517120,
+        "hash": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+      },
+      {
+        "name": "mmproj-F16.gguf",
+        "bytes": 204987232,
+        "hash": "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453"
+      }
+    ]
+  },
+  {
+    "id": "unsloth/Qwen3-0.6B-GGUF",
+    "sha": "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
+    "name": "Qwen3 0.6B",
+    "arch": "qwen3",
+    "files": [
+      {
+        "name": "Qwen3-0.6B-Q4_K_M.gguf",
+        "bytes": 396705472,
+        "hash": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      }
+    ]
+  },
+  {
+    "id": "bartowski/SmolLM2-135M-Instruct-GGUF",
+    "sha": "09816acd5d99df7be770d85ea30822623dab342c",
+    "name": "SmolLM2 135M",
+    "arch": "llama",
+    "files": [
+      {
+        "name": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+        "bytes": 105454432,
+        "hash": "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d"
+      }
+    ]
+  },
+  {
+    "id": "bartowski/SmolLM2-360M-Instruct-GGUF",
+    "sha": "7be6f65f1db715fe5dc5a4634c0d459b4eed42ec",
+    "name": "SmolLM2 360M",
+    "arch": "llama",
+    "files": [
+      {
+        "name": "SmolLM2-360M-Instruct-Q4_K_M.gguf",
+        "bytes": 270590880,
+        "hash": "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
+      }
+    ]
+  },
+  {
+    "id": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    "sha": "9217f5db79a29953eb74d5343926648285ec7e67",
+    "name": "Qwen2.5 0.5B",
+    "arch": "qwen2",
+    "files": [
+      {
+        "name": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "bytes": 491400032,
+        "hash": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+      }
+    ]
+  },
+  {
+    "id": "unsloth/Qwen3.5-2B-GGUF",
+    "sha": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+    "name": "Qwen3.5 2B",
+    "arch": "qwen35",
+    "files": [
+      {
+        "name": "Qwen3.5-2B-Q4_K_M.gguf",
+        "bytes": 1280835840,
+        "hash": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      },
+      {
+        "name": "mmproj-F16.gguf",
+        "bytes": 668227264,
+        "hash": "7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7"
+      }
+    ]
+  }
+]
