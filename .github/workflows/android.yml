@@ -19,6 +19,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
       - run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973" bash build-native.sh
       - run: bash gradlew --no-daemon :app:assembleRelease
