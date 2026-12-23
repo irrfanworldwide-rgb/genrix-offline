@@ -1,4 +1,4 @@
-# Genrix Offline 0.4.0
+# Genrix Offline 0.5.0
 
 **Made by Syed Irrfan** · Android 10+ · ARM64
 
@@ -6,7 +6,7 @@
 
 <p>
 <img src="docs/home.webp" width="30%" alt="Genrix home">
-<img src="docs/live04.webp" width="30%" alt="Hugging Face model browser">
+<img src="docs/live05.webp" width="30%" alt="Hugging Face model browser">
 <img src="docs/preferences.webp" width="30%" alt="Appearance and quick chat settings">
 </p>
 
@@ -31,7 +31,11 @@ Private text and photo chat for Android 10+ on 64-bit ARM phones. Genrix runs GG
 
 ## Model compatibility and privacy
 
-Featured revisions and file hashes are pinned in [models.json](app/src/main/assets/models.json). Tap + to explore Trending. Search runs after a short typing pause. Use the author and sort controls, or change GGUF to All models, Vision or Coding (a coder keyword search). The menu switches between Hub and local files, groups variants by type and resets the view. Hub listings include restricted and unsupported models. Vision labels describe Hub metadata, not local compatibility. Open one to check available variants. The picker filters according to reported architecture, file size, naming, and file metadata. The download size limit depends on phone RAM. Size badges are estimates. Pick an instruction-tuned model from a trusted publisher and check its license. Some community files lack compatible chat templates or need more memory than the phone can provide. Private, gated, split and safetensors downloads are unsupported. Photo support requires a compatible Qwen3.5 model with its F16 projector.
+Featured revisions and file hashes are pinned in [models.json](app/src/main/assets/models.json). Tap + to explore Trending. Search runs after a short typing pause. Use the author and sort controls, or change GGUF to All models, Vision or Coding (a coder keyword search). The menu switches between Hub and local files, groups variants by type and resets the view. Hub listings include restricted and unsupported models. Vision labels describe Hub metadata, not local compatibility. Open one to check available variants. The picker filters according to reported architecture, file size, naming, and file metadata. Turn on **Compatible with my phone** to filter results. The search list uses the repository’s sample GGUF size and can miss variants. Open a repository with filtering off to check individual downloads. The suggested size is the smaller of 60% of total RAM and 80% of available RAM. CPU core count also informs speed warnings. File size is only an estimate of memory use.
+
+Use **Review → Download anyway** for larger models. There is no fixed 3.5 GB RAM cap. Android may close the app under memory pressure. Downloads still require sufficient free space plus a 64 MB reserve. All parts of a standard numbered GGUF set in the repository root must be present with checksums. Each part is verified before activation. The engine loads the set from its first file. Split weight files do not imply photo support.
+
+ Pick an instruction-tuned model from a trusted publisher and check its license. Some community files lack compatible chat templates or need more memory than the phone can provide. Private, gated and safetensors downloads are unsupported. Photo support requires a compatible Qwen3.5 model with its F16 projector.
 
 Only explicit Hub searches, metadata lookups and model downloads need internet. Search text and requested repository names go to Hugging Face. No login, API key, server inference or telemetry is required. Photos and chats stay in app-private storage outside Android auto-backup. Clearing app data or uninstalling deletes all local conversations and models. Android's external camera and file picker have their own privacy settings.
 
@@ -39,7 +43,7 @@ The app uses up to five recent turns (two with Quick chat enabled in Settings), 
 
 ## Verify the download
 
-The SHA-256 checksum of Genrix-Offline-0.4.0.apk is `580ea1cbe860ae7deee37a012e5c3d2af6d4e7f5fd54017743687aa23be14e04`. No model is bundled. Select a model over Wi-Fi before going offline.
+The SHA-256 checksum of Genrix-Offline-0.5.0.apk is `9f5bf2eb063d08634dc07750d8b3795aa0c723b502675c035898084c70b9ddbc`. No model is bundled. Select a model over Wi-Fi before going offline.
 
 ## Build from source
 
@@ -65,7 +69,7 @@ java -cp build/host app.genrix.offline.PackTest /path/to/model
 java -Djava.library.path=build/host -cp build/host Smoke /path/to/model
 ```
 
-PackTest checks pause, complete partial files, both checksums and a corrupt projector. Smoke prints the generated answers for arithmetic and solid red and blue images, plus a cancellation check. Inspect the responses as sampling can vary.
+Run `java -cp build/host app.genrix.offline.ShardTest` for multipart resume, verification and removal. PackTest checks pause, complete partial files, both checksums and a corrupt projector. Smoke prints the generated answers for arithmetic and solid red and blue images, plus a cancellation check. Inspect the responses as sampling can vary.
 
 SwitchTest exercises model switching. Place the SmolLM2 135M and Qwen3 0.6B Q4_K_M downloads in separate folders as model.gguf, then run the following command.
 

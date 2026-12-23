@@ -1,5 +1,7 @@
 #include <jni.h>
 #include <fstream>
+#include <dirent.h>
+#include <thread>
 #include "llama.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"
@@ -26,6 +28,7 @@ static void release() {
     vision = nullptr;
     model = nullptr;
 }
+static int threads() { return std::clamp((int)std::thread::hardware_concurrency(),1,4); }
 static bool aborted(void *) { return stopped.load(); }
 
 static void load(const std::string &dir) {
@@ -40,12 +43,24 @@ static void load(const std::string &dir) {
     mp.n_gpu_layers = 0;
     std::string file=dir+"/model.gguf";
     if(!std::ifstream(file).good()) file=dir+"/Qwen3.5-0.8B-Q4_K_M.gguf";
+    if (!std::ifstream(file).good()) {
+        // llama.cpp derives all remaining filenames from the first shard.
+        std::unique_ptr<DIR,decltype(&closedir)> entries(opendir(dir.c_str()),closedir);
+        if (!entries) return;
+        while (auto entry = readdir(entries.get())) {
+            std::string name(entry->d_name);
+            if (name.rfind("model-00001-of-",0)==0 && name.size()==25 && name.substr(20)==".gguf") {
+                file=dir+"/"+name;
+                break;
+            }
+        }
+    }
     model = llama_model_load_from_file(file.c_str(),mp);
     if (!model) return;
     auto cp = llama_context_default_params();
     cp.n_ctx = 3072;
     cp.n_batch = cp.n_ubatch = batch;
-    cp.n_threads = cp.n_threads_batch = 4;
+    cp.n_threads = cp.n_threads_batch = threads();
     cp.abort_callback = aborted;
     cp.n_ctx=std::min(cp.n_ctx, (uint32_t)llama_model_n_ctx_train(model));
     ctx = llama_init_from_model(model,cp);
@@ -56,7 +71,7 @@ static bool loadVision(const std::string &dir) {
     if (vision) return true;
     auto vp = mtmd_context_params_default();
     vp.use_gpu = false;
-    vp.n_threads = 4;
+    vp.n_threads = threads();
     vp.warmup = false;
     vp.image_max_tokens = 384;
     vision = mtmd_init_from_file((dir+"/mmproj-F16.gguf").c_str(), model, vp);

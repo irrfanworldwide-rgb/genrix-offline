@@ -26,10 +26,17 @@ public final class ModelPack {
         this.dir=dir;
         this.root=root;
         this.remote=remote;
-        this.names=legacy ? FILES : new String[]{"model.gguf","mmproj-F16.gguf"};
+        this.names=legacy ? FILES : new String[remote.length];
+        int parts=remote.length-(remote[remote.length-1].equalsIgnoreCase("mmproj-F16.gguf")?1:0);
+        if(!legacy) {
+            for(int i=0;i<parts;i++) names[i]=parts==1?"model.gguf":
+                String.format(Locale.US,"model-%05d-of-%05d.gguf",i+1,parts);
+            if(parts<remote.length) names[parts]="mmproj-F16.gguf";
+        }
         this.sizes=sizes;
         this.hashes=hashes;
-        this.total=sizes[0]+(sizes.length>1 ? sizes[1] : 0);
+        long sum=0; for(long n:sizes) sum=Math.addExact(sum,n);
+        this.total=sum;
     }
     private File file(int i) { return new File(dir,names[i]); }
     private File part(int i) { return new File(dir,names[i]+".part"); }
@@ -55,7 +62,7 @@ public final class ModelPack {
             if(!url.getProtocol().equals("https") || !(host.equals("huggingface.co") ||
                     host.endsWith(".huggingface.co") || host.endsWith(".hf.co"))) throw new IOException("Unsafe redirect.");
             HttpsURLConnection conn=(HttpsURLConnection)url.openConnection();
-            conn.setRequestProperty("User-Agent","Genrix-Android/0.3");
+            conn.setRequestProperty("User-Agent","Genrix-Android/0.5");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
             conn.setInstanceFollowRedirects(false);

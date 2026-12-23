@@ -376,7 +376,7 @@ class MainActivity: ComponentActivity() {
             Hint("Chats and photos stay on this phone.",Modifier.padding(start=10.dp))
         }
         Column(Modifier.fillMaxWidth().padding(vertical=23.dp),horizontalAlignment=Alignment.CenterHorizontally){
-            Hint("Genrix Offline  ·  0.4.0")
+            Hint("Genrix Offline  ·  0.5.0")
             Text(buildAnnotatedString {
                 append("Made by ")
                 withStyle(SpanStyle(color=c.primary,fontWeight=heavy)){append("Syed Irrfan")}
@@ -602,6 +602,8 @@ private fun Chat.browseModels(message:String="") {
     LaunchedEffect(local,vm.selectedRepo,vm.filter,vm.query,vm.browsing) {
         if(!detail || vm.repos.isEmpty()) list.scrollToItem(0)
     }
+    val device=vm.device
+    LaunchedEffect(vm.selectedRepo,local,vm.browsing){vm.refreshDevice()}
     val resultsList=rememberLazyListState()
     LaunchedEffect(vm.filter,vm.query,vm.browsing){resultsList.scrollToItem(0)}
     Column(Modifier.fillMaxSize().padding(horizontal=18.dp)) {
@@ -609,17 +611,21 @@ private fun Chat.browseModels(message:String="") {
             if(canBack) Tool(I.ic_arrow_left,"Back",action=back)
             Column(Modifier.weight(1f)) {
                 Title(if(finding)"Hugging Face" else "Models",23)
-                Hint(bytesLabel(remember(vm.lastChange){vm.available})+" free")
+                Hint(bytesLabel(device.ram)+" RAM  ·  "+bytesLabel(device.free)+" free")
             }
             Box {
                 Tool(I.ic_menu,"Model filters"){menu=true}
                 DropdownMenu(menu,{menu=false}){
                     fun closeMenu(){menu=false;clear()}
+                    DropdownMenuItem(text={Text(if(vm.compatible)"✓ Compatible with my phone" else "Compatible with my phone")},onClick={
+                        menu=false;vm.refreshDevice();vm.compatible=!vm.compatible
+                        if(!finding) local=false
+                    })
                     DropdownMenuItem(text={Text("Hugging Face Models")},onClick={closeMenu();submit()})
                     DropdownMenuItem(text={Text("Downloaded Models")},onClick={closeMenu();local=true})
                     DropdownMenuItem(text={Text(if(grouped)"Ungroup models" else "Group by Model Type")},onClick={closeMenu();grouped=!grouped})
                     HorizontalDivider()
-                    DropdownMenuItem(text={Text("Reset Models List")},onClick={closeMenu();local=false;grouped=false;vm.filter=Filter()})
+                    DropdownMenuItem(text={Text("Reset Models List")},onClick={closeMenu();local=false;grouped=false;vm.compatible=false;vm.filter=Filter()})
                 }
             }
             if(!finding) FilledIconButton({submit()}){Glyph(I.ic_plus,size=22,ink=c.onPrimary)}
@@ -667,18 +673,44 @@ private fun Chat.browseModels(message:String="") {
                 TextButton({vm.pause()}) {Text("Pause")}
             }
         }
-        val choices=when {finding->vm.variants;local->saved;else->vm.models.featured}
+        val filtered=vm.compatible && (!local || finding)
+        val allChoices=when {finding->vm.variants;local->saved;else->vm.models.featured}
+        val choices=if(!filtered) allChoices else allChoices.filter {
+            it.supported && device.fits(it.size) && device.hasSpace(it.size-vm.models.pack(it).progress())
+        }
+        val entries=if(!filtered) vm.repos else vm.repos.filter {
+            !it.gated && it.family in families && device.fits(it.sample) && device.hasSpace(it.sample)
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=if(finding && !detail)resultsList else list,contentPadding=PaddingValues(top=9.dp,bottom=24.dp),
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item {
                 when {
-                    detail -> {Title(vm.selectedRepo,17);Hint("Community files may not work on every phone. Check the publisher and license before use.")}
+                    detail -> Title(vm.selectedRepo,17)
                     finding -> Title("Hugging Face results",18)
                     local -> Hint(if(saved.isEmpty())"Download a model from Featured to chat offline." else "Switch models offline. Removing a model keeps your chats.")
                     else -> Hint("Download once, then chat offline. Search and downloads connect to Hugging Face.")
                 }
             }
-            if(!detail) items(vm.repos,key={it.id}) {entry->
+            if(!local || finding) item {
+                Column(Modifier.fillMaxWidth().background(c.surfaceVariant,round(19)).padding(horizontal=13.dp,vertical=10.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Text("Compatible with my phone",Modifier.weight(1f),fontSize=14.sp,fontWeight=bold)
+                        Switch(filtered,{vm.refreshDevice();vm.compatible=it})
+                    }
+                    Hint(device.chip+" · "+device.cores+" cores · "+bytesLabel(device.available)+" available RAM")
+                    Hint("Suggested size ≤ "+bytesLabel(device.budget)+" · Estimate only")
+                    if(filtered && finding && !detail) Hint("Based on the listed GGUF sample. Open a model to check each size.")
+                }
+            }
+            if(filtered && !vm.loading && vm.lookupMessage.isEmpty() && choices.isEmpty() && entries.isEmpty()) item {
+                Hint("No estimated matches here. Turn off the filter to view all sizes.")
+            }
+            if(detail && !vm.loading && choices.none {it.supported && device.fits(it.size) && device.hasSpace(it.size)}){
+                item {
+                    TextButton({vm.compatible=false;clear();local=false}){Text("Explore smaller Featured models")}
+                }
+            }
+            if(!detail) items(entries,key={it.id}) {entry->
                 val repo=entry.id
                 Column(Modifier.fillMaxWidth().clickable{focus.clearFocus();vm.lookup(repo)}.padding(horizontal=5.dp)){
                     Hint(repo.substringBefore('/'))
@@ -695,16 +727,26 @@ private fun Chat.browseModels(message:String="") {
                 Hint(vm.lookupMessage)
                 TextButton({vm.lookup(vm.selectedRepo.ifBlank {null},!detail && vm.nextPage!=null)}){Text("Retry")}
             } else if(!detail && !vm.loading && vm.nextPage!=null) item {
-                LaunchedEffect(vm.nextPage){vm.lookup(more=true)}
-                Hint("Loading more models…")
+                if(filtered) TextButton({vm.lookup(more=true)}){Text("Check next page")}
+                else {
+                    LaunchedEffect(vm.nextPage){vm.lookup(more=true)}
+                    Hint("Loading more models…")
+                }
             }
             val groups=if(grouped) choices.groupBy {it.type} else mapOf("" to choices)
             groups.forEach { (group,options)->
                 if(group.isNotBlank()) item {Title(group,17)}
                 items(options,key={it.key}) { item -> ModelCard(vm,item,detail){removing=item} }
             }
-            item {Hint("Public GGUF models up to "+bytesLabel(vm.models.limit)+". Chat messages and photos stay on this phone.")}
+            item {Hint("Check the publisher and license. Model size and chat support vary. Your conversations stay on this phone.")}
         }
+    }
+    vm.overrideChoice?.let {target->
+        val installed=vm.models.pack(target).ready()
+        AlertDialog(onDismissRequest={vm.overrideChoice=null},title={Title("Above your RAM estimate",20)},
+            text={Text(target.name+" requires "+bytesLabel(target.size)+" of model files. Suggested size is "+bytesLabel(vm.device.budget)+". Android may close Genrix, or replies may be slow. Try a smaller variant first.")},
+            confirmButton={TextButton({vm.overrideChoice=null;vm.request(target,true)}){Text(if(installed)"Try anyway" else "Download anyway")}},
+            dismissButton={TextButton({vm.overrideChoice=null}){Text("Cancel")}})
     }
     removing?.let { item->
         AlertDialog(onDismissRequest={removing=null},title={Title("Remove "+item.name+"?",21)},
@@ -720,10 +762,12 @@ private fun Chat.browseModels(message:String="") {
     val partial=remember(vm.lastChange){pack.progress()}
     val installed=vm.ready && vm.active.key==item.key
     val running=vm.downloading && vm.transfer?.key==item.key
-    val large=item.size>vm.models.limit && item.key!=vm.models.default.key
+    val large=!vm.device.fits(item.size)
+    val room=vm.device.hasSpace(item.size-partial)
     val index=vm.models.featured.indexOfFirst {it.key==item.key}
     val tint=when {item.photos->halo;index==1->leaf;index==2->Color(0xffffb350);else->sky}
     val description=when {
+        item.parts>1 -> item.parts.toString()+" parts · Downloaded and verified together"
         detail || index<0 -> item.files.first().name
         index==0 -> "Everyday chat and image questions"
         index==1 -> "Lightweight option for everyday chat"
@@ -743,9 +787,15 @@ private fun Chat.browseModels(message:String="") {
             if(partial>0 && !running) Tool(I.ic_trash_2,"Remove "+item.name,!vm.busy && !vm.downloading,remove)
         }
         Hint(description,Modifier.padding(top=9.dp,bottom=7.dp))
-        val slow=item.size>vm.models.limit/2
-        Text(when {large->"Too heavy for this phone";slow->"May run slowly";else->"Recommended size"},
-            color=when {large->c.error;slow->c.primary;else->c.secondary},fontSize=13.sp,fontWeight=bold)
+        val slow=vm.device.slow(item.size)
+        Text(when {
+            !item.supported->if(item.arch.isBlank()) "Missing GGUF architecture" else "Unsupported engine type · "+item.arch
+            !room->"Insufficient storage · Keep 64 MB spare"
+            large->"High RAM use · May fail to load"
+            slow->"May run slowly"
+            else->"Recommended size"
+        },
+            color=when {large || !item.supported || !room->c.error;slow->c.primary;else->c.secondary},fontSize=13.sp,fontWeight=bold)
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(bytesLabel(item.size),fontSize=15.sp,fontWeight=bold)
@@ -754,10 +804,10 @@ private fun Chat.browseModels(message:String="") {
             when {
                 installed -> Text("✓  Active",color=c.secondary,fontWeight=bold,fontSize=14.sp)
                 running -> Hint("Downloading…")
-                large && !complete -> Hint("Too large")
+                !item.supported || !room -> Hint("Unavailable")
                 else -> Button({vm.download(item)},enabled=!vm.busy && !vm.downloading,
                     contentPadding=PaddingValues(horizontal=19.dp,vertical=10.dp)) {
-                    Text(when {complete->"Use";partial>0->"Resume";else->"Download"},color=LocalContentColor.current,fontWeight=bold,fontFamily=typeface)
+                    Text(when {large->"Review";complete->"Use";partial>0->"Resume";else->"Download"},color=LocalContentColor.current,fontWeight=bold,fontFamily=typeface)
                 }
             }
         }

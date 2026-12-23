@@ -26,6 +26,10 @@ class Chat(private val app: Application): AndroidViewModel(app) {
         preferences.edit().putBoolean("quick",enabled).apply()
     }
     val models=Models(app)
+    var device by mutableStateOf(models.device())
+    var overrideChoice by mutableStateOf<Choice?>(null)
+    var compatible by mutableStateOf(false)
+    fun refreshDevice(){ device=models.device() }
     var active by mutableStateOf(models.current() ?: models.default)
     var pack by mutableStateOf(models.pack(active))
     var showModels by mutableStateOf(false)
@@ -77,7 +81,7 @@ class Chat(private val app: Application): AndroidViewModel(app) {
                     val picks=withContext(Dispatchers.IO){Hub.files(id,models)}
                     if(version!=lookupVersion) return@launch
                     variants=picks
-                    if(picks.isEmpty()) lookupMessage="No supported single-file GGUF options."
+                    if(picks.isEmpty()) lookupMessage="No complete GGUF weight set with checksums. Try Qwen3 0.6B in Featured."
                 }
             }catch(e:Exception) {
                 if(version==lookupVersion) lookupMessage=when(e){
@@ -165,11 +169,15 @@ class Chat(private val app: Application): AndroidViewModel(app) {
         }
     }
     fun pause() {worker?.pause=true}
-    fun download(item:Choice=models.default) {
+    fun download(item:Choice=models.default) = request(item,false)
+    fun request(item:Choice,overrideRam:Boolean) {
         if(downloading || busy) return
         val target=models.pack(item)
+        refreshDevice()
+        if(!item.supported){alert="Unsupported architecture";return}
+        if(!device.hasSpace(item.size-target.progress())){alert="Free more storage before downloading.";return}
+        if(!device.fits(item.size) && !overrideRam){overrideChoice=item;return}
         if(target.ready()){activate(item);return}
-        if(item.size>models.limit && item.key!=models.default.key){alert="Too heavy for this device";return}
         speed=""
         val start=android.os.SystemClock.elapsedRealtime()
         val initial=target.progress()
@@ -193,7 +201,7 @@ class Chat(private val app: Application): AndroidViewModel(app) {
                     ?: "Could not download. Check your connection and resume."
             } finally {
                 app.stopService(android.content.Intent(app,TransferService::class.java))
-                progress=target.progress();downloading=false;checking=false;worker=null;lastChange++
+                refreshDevice();progress=target.progress();downloading=false;checking=false;worker=null;lastChange++
                 if(target.ready()) {
                     transfer=null
                     if(!ready) activate(item) else alert="Download complete. Tap Use to switch."
@@ -211,7 +219,7 @@ class Chat(private val app: Application): AndroidViewModel(app) {
                     if(current) Engine.unload()
                     models.pack(item).remove()
                 }
-                models.clear(item)
+                models.clear(item);refreshDevice()
                 if(current) {
                     val other=models.current()
                     active=other ?: models.default;models.select(other)
